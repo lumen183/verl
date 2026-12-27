@@ -1113,7 +1113,8 @@ class AgentLoopWorker:
                     all_responses.append(responses)
                     all_input_ids.append(input_ids)
                     all_attention_mask.append(attention_mask)
-                    all_position_ids.append(position_ids)
+                    # pad_sequence expects length first, including for [channels, length] positions.
+                    all_position_ids.append(position_ids.movedim(-1, 0))
 
                 n = len(outputs)
                 batch = TensorDict(
@@ -1126,7 +1127,7 @@ class AgentLoopWorker:
                         "input_ids": torch.nn.utils.rnn.pad_sequence(all_input_ids, batch_first=True, padding_value=0),
                         "position_ids": torch.nn.utils.rnn.pad_sequence(
                             all_position_ids, batch_first=True, padding_value=0
-                        ),
+                        ).movedim(1, -1),
                     },
                     batch_size=n,
                 )
